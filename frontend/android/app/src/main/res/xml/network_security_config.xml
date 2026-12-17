@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Permits HTTP for local dev testing (Android emulator 10.0.2.2 and PC Wi-Fi LAN IPs).
+         Before Play Store / production release, switch base-config to cleartextTrafficPermitted="false"
+         and serve your API over HTTPS. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
