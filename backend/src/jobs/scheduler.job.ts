@@ -4,6 +4,7 @@ import { Notification } from '../models/Notification.model.js';
 import { Reminder } from '../models/Reminder.model.js';
 import { User } from '../models/User.model.js';
 import { evaluateGoalsForUser } from '../services/goalEvaluator.service.js';
+import { sendWebPushToUser } from '../services/pushNotification.service.js';
 import { parseLocalDateTimeToUTC } from '../utils/timezone.js';
 
 export async function processDueRemindersAndGoals(): Promise<void> {
@@ -16,7 +17,7 @@ export async function processDueRemindersAndGoals(): Promise<void> {
   });
 
   for (const reminder of dueReminders) {
-    await Notification.create({
+    const createdNotification = await Notification.create({
       userId: reminder.userId,
       title: `Reminder: ${reminder.title}`,
       message:
@@ -25,6 +26,14 @@ export async function processDueRemindersAndGoals(): Promise<void> {
       type: 'reminder',
       relatedTaskId: reminder.relatedTaskId || null,
       relatedReminderId: reminder._id,
+    });
+
+    await sendWebPushToUser(reminder.userId, {
+      title: createdNotification.title,
+      body: createdNotification.message,
+      url: '/reminders',
+      tag: createdNotification._id.toString(),
+      notificationId: createdNotification._id.toString(),
     });
 
     reminder.lastTriggeredAt = now;

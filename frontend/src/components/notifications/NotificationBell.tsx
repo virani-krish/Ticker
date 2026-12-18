@@ -5,6 +5,7 @@ import * as Popover from '@radix-ui/react-popover';
 import { notificationsApi } from '@/api/notifications.api';
 import { useAuth } from '@/context/AuthContext';
 import { isNativePlatform, showNativeNotification } from '@/lib/native';
+import { hasActiveWebPushSubscription } from '@/lib/webPush';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -34,22 +35,44 @@ export function NotificationBell() {
       return;
     }
 
-    for (const n of notifications) {
-      if (!seenIdsRef.current.has(n._id)) {
-        seenIdsRef.current.add(n._id);
-        if (!n.isRead && user?.pushNotificationsEnabled) {
-          if (isNativePlatform()) {
-            showNativeNotification(n.title, n.message).catch(() => undefined);
-          } else if (
-            typeof window !== 'undefined' &&
-            'Notification' in window &&
-            window.Notification.permission === 'granted'
-          ) {
-            new window.Notification(n.title, { body: n.message });
+    let cancelled = false;
+    const notifyNew = async () => {
+      const pushSubscribed = !isNativePlatform()
+        ? await hasActiveWebPushSubscription()
+        : false;
+      if (cancelled) return;
+
+      for (const n of notifications) {
+        if (!seenIdsRef.current.has(n._id)) {
+          seenIdsRef.current.add(n._id);
+          if (!n.isRead && user?.pushNotificationsEnabled) {
+            if (isNativePlatform()) {
+              showNativeNotification(
+                n.title,
+                n.message,
+                n.relatedReminderId || n._id
+              ).catch(() => undefined);
+            } else if (
+              !pushSubscribed &&
+              typeof window !== 'undefined' &&
+              'Notification' in window &&
+              window.Notification.permission === 'granted'
+            ) {
+              new window.Notification(n.title, {
+                body: n.message,
+                icon: '/ticker-logo.png',
+                tag: n._id,
+              });
+            }
           }
         }
       }
-    }
+    };
+
+    notifyNew().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [data, notifications, user?.pushNotificationsEnabled]);
 
   const markReadMutation = useMutation({

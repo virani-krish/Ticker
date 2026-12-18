@@ -12,7 +12,7 @@ interface JwtPayload {
   userId: string;
 }
 
-export const AUTH_COOKIE_NAME = 'productivity_os_token';
+export const AUTH_COOKIE_NAME = 'ticker_token';
 
 export async function protect(
   req: AuthRequest,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,6 +7,13 @@ import { Bell, BellRing, CheckCircle2, Edit2, Plus, Trash2 } from 'lucide-react'
 import { remindersApi } from '@/api/reminders.api';
 import { tasksApi } from '@/api/tasks.api';
 import { getApiErrorMessage } from '@/api/client';
+import { useAuth } from '@/context/AuthContext';
+import {
+  isNativePlatform,
+  requestNativeNotificationPermission,
+  syncNativeReminderNotifications,
+} from '@/lib/native';
+import { subscribeWebPush } from '@/lib/webPush';
 import { Reminder } from '@/types';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -49,6 +56,7 @@ const reminderSchema = z.object({
 type ReminderFormValues = z.infer<typeof reminderSchema>;
 
 export function RemindersPage() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -65,6 +73,14 @@ export function RemindersPage() {
     queryKey: ['reminders'],
     queryFn: () => remindersApi.list(),
   });
+
+  useEffect(() => {
+    if (!isNativePlatform() || !user) return;
+    syncNativeReminderNotifications(
+      reminders,
+      Boolean(user.pushNotificationsEnabled)
+    ).catch(() => undefined);
+  }, [reminders, user]);
 
   const { data: tasks = [] } = useQuery({
     queryKey: ['tasks'],
@@ -162,15 +178,35 @@ export function RemindersPage() {
   });
 
   const requestPushPermission = async () => {
+    if (isNativePlatform()) {
+      const perm = await requestNativeNotificationPermission();
+      if (perm === 'granted') {
+        setPushPerm('granted');
+        syncNativeReminderNotifications(
+          reminders,
+          Boolean(user?.pushNotificationsEnabled ?? true)
+        ).catch(() => undefined);
+      }
+      toast({
+        title: perm === 'granted' ? 'Android notifications enabled' : `Permission: ${perm}`,
+        variant: perm === 'granted' ? 'success' : 'info',
+      });
+      return;
+    }
+
     if (!('Notification' in window)) {
       toast({ title: 'Browser notifications are not supported here', variant: 'error' });
       return;
     }
-    const res = await window.Notification.requestPermission();
-    setPushPerm(res);
+    const res = await subscribeWebPush(true);
+    setPushPerm(window.Notification.permission);
     toast({
-      title: res === 'granted' ? 'Browser notifications enabled' : `Permission: ${res}`,
-      variant: res === 'granted' ? 'success' : 'info',
+      title: res.ok
+        ? 'Browser push notifications enabled'
+        : res.reason === 'denied'
+          ? 'Notification permission denied'
+          : `Permission: ${window.Notification.permission}`,
+      variant: res.ok ? 'success' : 'info',
     });
   };
 

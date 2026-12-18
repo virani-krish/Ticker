@@ -6,6 +6,7 @@ import { BarChart3, Clock, Server, ShieldCheck, Zap } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getApiErrorMessage } from '@/api/client';
 import { ServerUrlConfig } from '@/components/common/ServerUrlConfig';
+import { TickerLogo } from '@/components/common/TickerLogo';
 import { useToast } from '@/components/common/ToastProvider';
 import { isNativePlatform } from '@/lib/native';
 import { AuroraCard } from '@/components/ui/aurora-card';
@@ -103,7 +104,7 @@ export function AuthPage() {
         <div className="hidden space-y-8 lg:col-span-7 lg:block">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-white/[0.12] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur-md">
             <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-            Personal Productivity Operating System
+            Ticker · Time &amp; Focus Workspace
           </div>
 
           <div className="space-y-4">
@@ -144,10 +145,10 @@ export function AuthPage() {
         <div className="mx-auto w-full max-w-md lg:col-span-5">
           <AuroraCard variant="purple" intensity="hero" animate className="w-full">
             <CardHeader className="space-y-2.5 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-primary to-violet-500 text-sm font-bold text-white shadow-lg shadow-primary/30 ring-1 ring-white/20">
-                OS
+              <div className="mx-auto flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#09090b] shadow-lg shadow-primary/30">
+                <TickerLogo className="h-full w-full" />
               </div>
-              <CardTitle className="text-xl tracking-tight">My Productivity OS</CardTitle>
+              <CardTitle className="text-xl tracking-tight">Ticker</CardTitle>
               <CardDescription>
                 {mode === 'login'
                   ? 'Sign in to your personal workspace'

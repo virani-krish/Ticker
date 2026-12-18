@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { BellRing, Save } from 'lucide-react';
+import { BellRing, Save, Send } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { getApiErrorMessage } from '@/api/client';
+import { notificationsApi } from '@/api/notifications.api';
+import { remindersApi } from '@/api/reminders.api';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ServerUrlConfig } from '@/components/common/ServerUrlConfig';
 import { useToast } from '@/components/common/ToastProvider';
-import { isNativePlatform, requestNativeNotificationPermission } from '@/lib/native';
+import {
+  isNativePlatform,
+  requestNativeNotificationPermission,
+  showNativeNotification,
+  syncNativeReminderNotifications,
+} from '@/lib/native';
+import { subscribeWebPush } from '@/lib/webPush';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -42,6 +50,7 @@ export function SettingsPage() {
   const [timezone, setTimezone] = useState(user?.timezone || 'Asia/Kolkata');
   const [pushEnabled, setPushEnabled] = useState(user?.pushNotificationsEnabled ?? true);
   const [saving, setSaving] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,21 +73,81 @@ export function SettingsPage() {
   const handleRequestNotification = async () => {
     if (isNativePlatform()) {
       const perm = await requestNativeNotificationPermission();
+      if (perm === 'granted') {
+        remindersApi
+          .list()
+          .then((list) => syncNativeReminderNotifications(list, pushEnabled))
+          .catch(() => undefined);
+      }
       toast({
         title: perm === 'granted' ? 'Android notifications enabled' : `Permission: ${perm}`,
         variant: perm === 'granted' ? 'success' : 'info',
       });
       return;
     }
-    if (!('Notification' in window)) {
-      toast({ title: 'Notifications unsupported in this browser', variant: 'error' });
+
+    const res = await subscribeWebPush(true);
+    if (res.ok) {
+      toast({ title: 'Browser push notifications enabled', variant: 'success' });
       return;
     }
-    const perm = await window.Notification.requestPermission();
-    toast({
-      title: perm === 'granted' ? 'Browser notifications enabled' : `Permission: ${perm}`,
-      variant: perm === 'granted' ? 'success' : 'info',
-    });
+    if (res.reason === 'unsupported') {
+      toast({ title: 'Push notifications unsupported in this browser', variant: 'error' });
+    } else if (res.reason === 'denied') {
+      toast({ title: 'Notification permission blocked in browser settings', variant: 'error' });
+    } else if (res.reason === 'server-unconfigured') {
+      toast({
+        title: 'Permission granted, but VAPID keys are not configured on server',
+        variant: 'info',
+      });
+    } else if (res.reason === 'default') {
+      toast({ title: 'Notification permission dismissed', variant: 'info' });
+    } else {
+      toast({ title: 'Could not subscribe to push notifications', variant: 'error' });
+    }
+  };
+
+  const handleTestNotification = async () => {
+    setTestingPush(true);
+    try {
+      if (isNativePlatform()) {
+        await showNativeNotification(
+          'Ticker Notification Test',
+          'Android local notifications are working properly.',
+          'ticker-test-alert'
+        );
+        toast({ title: 'Test notification triggered on device', variant: 'success' });
+        return;
+      }
+
+      const subRes = await subscribeWebPush(true);
+      if (!subRes.ok) {
+        toast({
+          title: 'Enable browser notification permission first',
+          variant: 'info',
+        });
+        return;
+      }
+
+      const result = await notificationsApi.sendTestPush();
+      if (result.sent > 0) {
+        toast({ title: 'Test push notification sent', variant: 'success' });
+      } else {
+        toast({
+          title: 'No active push subscription received the alert',
+          description: 'Make sure Browser Push Alerts is enabled and saved.',
+          variant: 'info',
+        });
+      }
+    } catch (err) {
+      toast({
+        title: 'Failed to send test push',
+        description: getApiErrorMessage(err),
+        variant: 'error',
+      });
+    } finally {
+      setTestingPush(false);
+    }
   };
 
   return (
@@ -158,10 +227,24 @@ export function SettingsPage() {
               <Switch checked={pushEnabled} onCheckedChange={setPushEnabled} />
             </div>
 
-            <Button type="button" variant="outline" size="sm" onClick={handleRequestNotification}>
-              <BellRing className="h-4 w-4" />
-              Grant Browser Notification Permission
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={handleRequestNotification}>
+                <BellRing className="h-4 w-4" />
+                {isNativePlatform()
+                  ? 'Grant Android Notification Permission'
+                  : 'Enable Browser Push Notifications'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={testingPush}
+                onClick={handleTestNotification}
+              >
+                <Send className="h-4 w-4" />
+                {testingPush ? 'Sending...' : 'Send Test Push'}
+              </Button>
+            </div>
           </CardContent>
         </Card>
 

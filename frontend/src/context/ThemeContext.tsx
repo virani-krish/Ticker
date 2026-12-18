@@ -13,7 +13,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
-    const saved = localStorage.getItem('productivity_os_theme');
+    const saved =
+      localStorage.getItem('ticker_theme') ?? localStorage.getItem('productivity_os_theme');
     return saved === 'light' || saved === 'dark' ? saved : 'dark';
   });
 
@@ -21,7 +22,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
-    localStorage.setItem('productivity_os_theme', theme);
+    localStorage.setItem('ticker_theme', theme);
     syncStatusBarTheme(theme).catch(() => undefined);
   }, [theme]);
 

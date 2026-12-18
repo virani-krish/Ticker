@@ -24,6 +24,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { CommandPalette } from '@/components/common/CommandPalette';
+import { TickerLogo } from '@/components/common/TickerLogo';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -143,15 +144,15 @@ export function AppLayout({
           isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3.5'
         )}
       >
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-foreground text-[11px] font-bold tracking-tight text-background shadow-sm dark:border-white/[0.14] dark:bg-gradient-to-b dark:from-white/[0.14] dark:to-white/[0.04] dark:text-white">
-          OS
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-[#09090b] shadow-sm dark:border-white/[0.14]">
+          <TickerLogo className="h-full w-full" />
         </div>
 
         {!isCollapsed && (
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <p className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">
-                Productivity OS
+                Ticker
               </p>
             </div>
             <p className="truncate text-[11px] text-muted-foreground">Personal Workspace</p>
@@ -376,7 +377,7 @@ export function AppLayout({
               </Button>
 
               <h1 className="truncate text-sm font-semibold sm:text-base">
-                {currentNav?.label || 'My Productivity OS'}
+                {currentNav?.label || 'Ticker'}
               </h1>
             </div>
 

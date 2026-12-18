@@ -10,6 +10,7 @@ import {
   isNativePlatform,
 } from '@/lib/native';
 import { ToastProvider } from '@/components/common/ToastProvider';
+import { TickerLogo } from '@/components/common/TickerLogo';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ActiveTimerBanner } from '@/components/timer/ActiveTimerBanner';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
@@ -43,10 +44,10 @@ function AppRoutes() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
         <div className="glow-card w-full max-w-sm rounded-[22px] border border-border/70 bg-card/90 p-6 text-center dark:bg-[#101014]/95">
-          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8b6bff] via-[#6d4aff] to-[#4f46e5] text-sm font-bold text-white shadow-[0_0_24px_rgba(124,92,255,0.45)]">
-            OS
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#09090b] shadow-[0_0_24px_rgba(124,92,255,0.4)]">
+            <TickerLogo className="h-full w-full" />
           </div>
-          <p className="text-sm font-semibold tracking-tight">Loading Productivity OS</p>
+          <p className="text-sm font-semibold tracking-tight">Loading Ticker</p>
           <p className="mt-1 text-xs text-muted-foreground">Preparing your workspace...</p>
           <div className="mt-5 space-y-2.5">
             <Skeleton className="h-2.5 w-3/4 mx-auto rounded-full" />
@@ -119,8 +120,8 @@ function NativeBootstrap({ children }: { children: React.ReactNode }) {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8b6bff] via-[#6d4aff] to-[#4f46e5] text-sm font-bold text-white shadow-[0_0_24px_rgba(124,92,255,0.45)]">
-          OS
+        <div className="mx-auto flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#09090b] shadow-[0_0_24px_rgba(124,92,255,0.4)]">
+          <TickerLogo className="h-full w-full" />
         </div>
       </div>
     );

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -18,12 +21,19 @@ import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
+
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
+  const frontendIndexPath = path.join(frontendDistPath, 'index.html');
 
   const allowedOrigins = new Set([
     ...env.clientUrl
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
+    ...(env.renderExternalUrl ? [env.renderExternalUrl] : []),
     'https://localhost',
     'http://localhost',
     'capacitor://localhost',
@@ -48,7 +58,7 @@ export function createApp() {
   app.use(cookieParser());
 
   app.get('/api/health', (_req, res) => {
-    res.json({ success: true, status: 'ok', service: 'my-productivity-os' });
+    res.json({ success: true, status: 'ok', service: 'ticker' });
   });
 
   app.use('/api/auth', authRoutes);
@@ -62,6 +72,15 @@ export function createApp() {
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/analytics', analyticsRoutes);
   app.use('/api/notes', noteRoutes);
+
+  app.use('/api', notFoundHandler);
+
+  if (env.nodeEnv === 'production' && fs.existsSync(frontendIndexPath)) {
+    app.use(express.static(frontendDistPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(frontendIndexPath);
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

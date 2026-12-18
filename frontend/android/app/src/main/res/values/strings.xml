@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Productivity OS</string>
-    <string name="title_activity_main">Productivity OS</string>
+    <string name="app_name">Ticker</string>
+    <string name="title_activity_main">Ticker</string>
     <string name="package_name">com.krishvirani.productivityos</string>
     <string name="custom_url_scheme">com.krishvirani.productivityos</string>
 </resources>

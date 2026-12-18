@@ -12,6 +12,10 @@ import { manualTimeSchema } from '../controllers/session.controller.js';
 import { createGoalSchema } from '../controllers/goal.controller.js';
 import { createReminderSchema } from '../controllers/reminder.controller.js';
 import { createNoteSchema } from '../controllers/note.controller.js';
+import {
+  subscribePushSchema,
+  unsubscribePushSchema,
+} from '../controllers/notification.controller.js';
 
 describe('API Security & Health', () => {
   const app = createApp();
@@ -34,6 +38,7 @@ describe('API Security & Health', () => {
       '/api/notes',
       '/api/dashboard/summary',
       '/api/analytics/weekly',
+      '/api/notifications/push/config',
     ];
 
     for (const path of endpoints) {
@@ -157,5 +162,30 @@ describe('Schema Validation', () => {
         title: '',
       }).success
     ).toBe(false);
+  });
+
+  it('validates push subscription schemas', () => {
+    expect(
+      subscribePushSchema.safeParse({
+        endpoint: 'https://fcm.googleapis.com/fcm/send/sample-endpoint',
+        keys: {
+          p256dh: 'sample-p256dh-key',
+          auth: 'sample-auth-key',
+        },
+      }).success
+    ).toBe(true);
+
+    expect(
+      subscribePushSchema.safeParse({
+        endpoint: 'not-a-url',
+        keys: { p256dh: '', auth: '' },
+      }).success
+    ).toBe(false);
+
+    expect(
+      unsubscribePushSchema.safeParse({
+        endpoint: 'https://fcm.googleapis.com/fcm/send/sample-endpoint',
+      }).success
+    ).toBe(true);
   });
 });

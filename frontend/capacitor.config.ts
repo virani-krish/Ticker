@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.krishvirani.productivityos',
-  appName: 'Productivity OS',
+  appName: 'Ticker',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

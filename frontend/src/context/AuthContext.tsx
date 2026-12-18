@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/api/auth.api';
+import { remindersApi } from '@/api/reminders.api';
+import { isNativePlatform, syncNativeReminderNotifications } from '@/lib/native';
+import { syncWebPushSubscription, unsubscribeWebPush } from '@/lib/webPush';
 import { User } from '@/types';
 import { useTheme } from './ThemeContext';
 
@@ -39,6 +42,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user?.theme, setTheme]);
 
+  useEffect(() => {
+    if (!user) return;
+    const enabled = Boolean(user.pushNotificationsEnabled);
+
+    if (isNativePlatform()) {
+      remindersApi
+        .list()
+        .then((reminders) => syncNativeReminderNotifications(reminders, enabled))
+        .catch(() => undefined);
+    } else {
+      syncWebPushSubscription(enabled).catch(() => undefined);
+    }
+  }, [user]);
+
   const loginMutation = useMutation({
     mutationFn: authApi.login,
     onSuccess: (u) => {
@@ -54,7 +71,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const logoutMutation = useMutation({
-    mutationFn: authApi.logout,
+    mutationFn: async () => {
+      if (isNativePlatform()) {
+        await syncNativeReminderNotifications([], false);
+      } else {
+        await unsubscribeWebPush();
+      }
+      await authApi.logout();
+    },
     onSuccess: () => {
       queryClient.clear();
       queryClient.setQueryData(['auth', 'me'], null);

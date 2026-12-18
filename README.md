@@ -1,4 +1,8 @@
-# My Productivity OS
+<p align="left">
+  <img src="frontend/public/ticker-logo.png" alt="Ticker Logo" width="72" />
+</p>
+
+# Ticker
 
 A full-stack **Personal Productivity & Time Tracker** built with the **MERN stack + TypeScript** and an optional **Capacitor Android** wrapper. Manage tasks, live and manual time sessions, calendars, dynamic categories, goals, notes, reminders, notifications, and analytics from a single dark-first workspace.
 
@@ -47,6 +51,7 @@ TimeTracker/
 │   └── tsconfig.json
 ├── frontend/
 │   ├── android/             # Capacitor Android native project
+│   ├── public/              # App logos & favicons (ticker-logo.png, favicon.svg)
 │   ├── src/
 │   │   ├── api/             # Axios client & endpoint wrappers
 │   │   ├── components/      # Layout, command palette, modals, timer, charts, UI primitives
@@ -119,7 +124,7 @@ npm run dev
 ```
 
 - API server listens on `http://localhost:5000`.
-- Health check: `GET http://localhost:5000/api/health` → `{ "success": true, "status": "ok", "service": "my-productivity-os" }`.
+- Health check: `GET http://localhost:5000/api/health` → `{ "success": true, "status": "ok", "service": "ticker" }`.
 - Background `node-cron` scheduler starts automatically and evaluates due reminders and active goals **every 1 minute**.
 
 ### 2. Start the Frontend
@@ -225,7 +230,7 @@ npm run preview
 
 ## Android App Setup (Capacitor)
 
-The `frontend/android` project packages the web app for Android (`com.krishvirani.productivityos`).
+The `frontend/android` project packages the web app for Android (`Ticker`, application ID `com.krishvirani.productivityos`).
 
 ### Sync & Open
 

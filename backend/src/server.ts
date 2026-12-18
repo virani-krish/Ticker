@@ -11,7 +11,7 @@ async function bootstrap() {
 
     const app = createApp();
     const server = app.listen(env.port, () => {
-      console.log(`[Server] My Productivity OS API listening on http://localhost:${env.port}`);
+      console.log(`[Server] Ticker API listening on http://localhost:${env.port}`);
     });
 
     const shutdown = async () => {

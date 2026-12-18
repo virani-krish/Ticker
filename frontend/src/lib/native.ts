@@ -4,9 +4,11 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Preferences } from '@capacitor/preferences';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import type { Reminder } from '@/types';
 
-const TOKEN_STORAGE_KEY = 'productivity_os_native_token';
-const API_URL_STORAGE_KEY = 'productivity_os_native_api_url';
+const TOKEN_STORAGE_KEY = 'ticker_native_token';
+const API_URL_STORAGE_KEY = 'ticker_native_api_url';
+const NATIVE_REMINDER_CHANNEL_ID = 'ticker_reminders';
 
 export const DEFAULT_NATIVE_API_URL =
   import.meta.env.VITE_NATIVE_API_URL || 'http://10.0.2.2:5000/api';
@@ -178,7 +180,34 @@ export async function requestNativeNotificationPermission(): Promise<'granted' |
   }
 }
 
-export async function showNativeNotification(title: string, body: string): Promise<void> {
+function hashReminderNotificationId(reminderId: string): number {
+  let hash = 0;
+  for (let i = 0; i < reminderId.length; i += 1) {
+    hash = (hash * 31 + reminderId.charCodeAt(i)) | 0;
+  }
+  return 100_000 + (Math.abs(hash) % 1_900_000_000);
+}
+
+async function ensureNativeReminderChannel(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await LocalNotifications.createChannel({
+      id: NATIVE_REMINDER_CHANNEL_ID,
+      name: 'Reminders & Alerts',
+      description: 'Scheduled reminders and focus alerts from Ticker',
+      importance: 4,
+      visibility: 1,
+    });
+  } catch {
+    // ignore channel errors
+  }
+}
+
+export async function showNativeNotification(
+  title: string,
+  body: string,
+  idOverride?: string | null
+): Promise<void> {
   if (!isNativePlatform()) return;
   try {
     let status = await LocalNotifications.checkPermissions();
@@ -187,17 +216,78 @@ export async function showNativeNotification(title: string, body: string): Promi
     }
     if (status.display !== 'granted') return;
 
+    await ensureNativeReminderChannel();
+    const id = idOverride
+      ? hashReminderNotificationId(idOverride)
+      : notificationSeq++;
+    if (notificationSeq >= 99_999) notificationSeq = 1;
+
     await LocalNotifications.schedule({
       notifications: [
         {
-          id: notificationSeq++,
+          id,
           title,
           body,
+          channelId: NATIVE_REMINDER_CHANNEL_ID,
           schedule: { at: new Date(Date.now() + 250) },
         },
       ],
     });
   } catch {
     // ignore notification errors gracefully
+  }
+}
+
+export async function syncNativeReminderNotifications(
+  reminders: Reminder[],
+  enabled: boolean
+): Promise<void> {
+  if (!isNativePlatform()) return;
+  try {
+    const pending = await LocalNotifications.getPending();
+    const existingReminderNotifications = pending.notifications
+      .filter((item) => {
+        const extra = item.extra as { kind?: string } | undefined;
+        return extra?.kind === 'reminder' || item.id >= 100_000;
+      })
+      .map((item) => ({ id: item.id }));
+
+    if (existingReminderNotifications.length > 0) {
+      await LocalNotifications.cancel({ notifications: existingReminderNotifications });
+    }
+
+    if (!enabled || reminders.length === 0) return;
+
+    const status = await LocalNotifications.checkPermissions();
+    if (status.display !== 'granted') return;
+
+    await ensureNativeReminderChannel();
+    const now = Date.now();
+    const toSchedule = reminders
+      .filter((r) => {
+        if (r.status !== 'Pending' || r.notificationSent) return false;
+        const triggerAt = new Date(r.remindAt).getTime();
+        return Number.isFinite(triggerAt) && triggerAt > now;
+      })
+      .map((r) => ({
+        id: hashReminderNotificationId(r._id),
+        title: `Reminder: ${r.title}`,
+        body: r.description || `Scheduled for ${r.date} at ${r.time}`,
+        channelId: NATIVE_REMINDER_CHANNEL_ID,
+        schedule: {
+          at: new Date(r.remindAt),
+          allowWhileIdle: true,
+        },
+        extra: {
+          kind: 'reminder',
+          reminderId: r._id,
+        },
+      }));
+
+    if (toSchedule.length > 0) {
+      await LocalNotifications.schedule({ notifications: toSchedule });
+    }
+  } catch {
+    // ignore native scheduling errors gracefully
   }
 }
